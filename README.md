@@ -22,7 +22,11 @@
 
 *The main prediction interface featuring real-time weather data, location selection, and ML model inference capabilities.*
 
-### Overview & Route Visualization
+#React and TypeScript dashboard for the NexusDrive delivery prediction API, built with Vite. It collects delivery inputs, displays ETA and delay-risk output, and presents route and analytics views separately from model training.
+
+The current backend documents `POST /predict`. Use its generated OpenAPI schema when changing the web request; verify older sample payloads against the backend before deploying.
+
+## Overview & Route Visualization
 ![Overview Dashboard](./images/Screenshot%202025-11-12%20at%2011-47-59%20nexusdrive-frontend.png)
 
 *Interactive map view showing delivery routes, live updates, and real-time delivery status tracking.*
