@@ -1,67 +1,51 @@
 @import "tailwindcss";
-:root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
+@theme {
+  --color-sign: #0f5b3c;
+  --color-sign-deep: #0a4429;
+  --color-paper: #ecede8;
+  --color-ink: #17201b;
+  --color-muted: #5b655f;
+  --color-line: #d5d8d0;
+  --color-signal: #f7c600;
+  --color-alert: #d9480f;
+  --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Barlow", ui-sans-serif, sans-serif;
+}
+:root { color-scheme: light; --ease-out: cubic-bezier(0.23, 1, 0.32, 1); }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; min-width: 320px; min-height: 100dvh; background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+button { touch-action: manipulation; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--color-signal); outline-offset: 2px; }
+.on-paper:focus-visible { outline-color: var(--color-sign); }
+h1, h2 { text-wrap: balance; }
+option { color: #17201b; background: #fff; }
 
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
+/* Gantry sign: deep green gradient with the white inset rule real highway signs carry. */
+.sign { position: relative; background: linear-gradient(180deg, #13704a 0%, var(--color-sign) 55%, var(--color-sign-deep) 100%); color: #fff; border-radius: 18px; box-shadow: 0 1px 0 rgba(255,255,255,.18) inset, 0 18px 40px -18px rgba(10,68,41,.55); }
+.sign::before { content: ""; position: absolute; inset: 8px; border: 2px solid rgba(255,255,255,.85); border-radius: 12px; pointer-events: none; }
+/* Road centreline between the two cities. */
+.centreline { height: 4px; background: repeating-linear-gradient(90deg, var(--color-signal) 0 16px, transparent 16px 30px); }
 
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-a {
-  font-weight: 500;
-  color: #646cff;
-  text-decoration: inherit;
-}
-a:hover {
-  color: #535bf2;
-}
-
-body {
-  margin: 0;
-  min-width: 320px;
-  min-height: 100vh;
-}
-
-h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
-}
-
-button {
-  border-radius: 8px;
-  border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1em;
-  font-weight: 500;
-  font-family: inherit;
-  background-color: #1a1a1a;
-  cursor: pointer;
-  transition: border-color 0.25s;
-}
-button:hover {
-  border-color: #646cff;
-}
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
+/* Pressable controls: exact properties, 160ms, instant :active feedback. */
+.press { transition: transform 160ms var(--ease-out), background-color 160ms ease, color 160ms ease, border-color 160ms ease, opacity 160ms ease; }
+.press:active:not(:disabled) { transform: scale(0.97); }
+/* Occasional entrances: transitions + @starting-style so rapid repeats retarget. */
+.enter { opacity: 1; transform: translateY(0); transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out); }
+@starting-style { .enter { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .press:active:not(:disabled) { transform: none; }
+  .enter { transform: none; transition: opacity 150ms ease; }
+  @starting-style { .enter { transform: none; } }
+  .animate-spin, .animate-pulse { animation-duration: 2s; }
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
-  }
-  a:hover {
-    color: #747bff;
-  }
-  button {
-    background-color: #f9f9f9;
-  }
-}
+/* Modal: native <dialog> (focus trap, Esc, focus return). Opens from centre: scale .96 + fade, 200ms ease-out; never from scale(0). */
+body:has(dialog[open]) { overflow: hidden; }
+dialog.modal { opacity: 0; transform: scale(0.96) translateY(8px); transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), overlay 200ms allow-discrete, display 200ms allow-discrete; }
+dialog.modal[open] { opacity: 1; transform: none; }
+@starting-style { dialog.modal[open] { opacity: 0; transform: scale(0.96) translateY(8px); } }
+dialog.modal::backdrop { background: rgba(12, 20, 16, 0); transition: background-color 200ms ease, overlay 200ms allow-discrete, display 200ms allow-discrete; }
+dialog.modal[open]::backdrop { background: rgba(12, 20, 16, 0.55); }
+@starting-style { dialog.modal[open]::backdrop { background: rgba(12, 20, 16, 0); } }
+@media (prefers-reduced-motion: reduce) { dialog.modal { transform: none; transition: opacity 150ms ease, overlay 150ms allow-discrete, display 150ms allow-discrete; } }
