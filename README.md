@@ -24,7 +24,7 @@
 
 #React and TypeScript dashboard for the NexusDrive delivery prediction API, built with Vite. It collects delivery inputs, displays ETA and delay-risk output, and presents route and analytics views separately from model training.
 
-The current backend documents `POST /predict`. Use its generated OpenAPI schema when changing the web request; verify older sample payloads against the backend before deploying.
+The current backend documents `POST /predict`. The generated OpenAPI schema is the source of truth for request fields; older examples may differ.
 
 ## Overview & Route Visualization
 ![Overview Dashboard](./images/Screenshot%202025-11-12%20at%2011-47-59%20nexusdrive-frontend.png)
