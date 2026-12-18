@@ -1,287 +1,110 @@
-# NexusDrive Frontend: delivery ETA and delay-risk dashboard
+# NexusDrive dashboard: React and TypeScript UI for a delivery ETA model
 
-**NexusDrive** is an open-source machine learning prototype by Muhammad Hamza Khan that predicts the delivery time (ETA) of a last-mile order and flags whether it is likely to be delayed. This repository is its web dashboard: a React, TypeScript and Vite single-page app that collects a route and conditions, calls the NexusDrive FastAPI service, and shows the predicted ETA and a delay-risk flag.
+This is the web dashboard for [NexusDrive](https://github.com/Muhammad-Hamza-Khan-03/NexusDrive), a machine learning prototype that predicts last-mile delivery ETA and delay risk. It is a single-page React 19 and TypeScript app built with Vite and Tailwind CSS. You pick a route in Lahore, a traffic level and an area type; the app fetches live weather, sends one request to the NexusDrive FastAPI service, and shows the predicted ETA with an "On track" or "Delay likely" flag.
 
-[Case study](https://muhammadhamzakhan.vercel.app/projects/nexusdrive/) · [Backend and models](https://github.com/Muhammad-Hamza-Khan-03/NexusDrive) · [Airflow ETL pipeline](https://github.com/Muhammad-Hamza-Khan-03/NexusDrive-ETL-pipeline-Airflow)
+**Topics:** React · TypeScript · Vite · Tailwind CSS · frontend · REST API integration · Open-Meteo API · OpenStreetMap · machine learning UI · logistics dashboard
 
-![React](https://img.shields.io/badge/React-19.1.1-61DAFB?logo=react&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.9.3-3178C6?logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-7.1.7-646CFF?logo=vite&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.1.16-38B2AC?logo=tailwind-css&logoColor=white)
+[Model API repo](https://github.com/Muhammad-Hamza-Khan-03/NexusDrive) · [ETL pipeline repo](https://github.com/Muhammad-Hamza-Khan-03/NexusDrive-ETL-pipeline-Airflow) · [Project overview](https://github.com/Muhammad-Hamza-Khan-03/NexusDrive-Meta)
 
-## At a glance
+![NexusDrive dashboard](./images/Screenshot%202025-11-12%20at%2011-47-01%20nexusdrive-frontend.png)
 
-| | |
+*Earlier version of the interface. Current screenshots and a demo video are in the [API README](https://github.com/Muhammad-Hamza-Khan-03/NexusDrive#readme).*
+
+## What it does
+
+- **Route:** choose a start and destination from six Lahore areas; the distance is computed in the browser with the haversine formula.
+- **Conditions:** pick traffic (Light, Normal, Heavy, Congested) and area type (Residential, Commercial, Industrial). Live weather for the destination comes from the Open-Meteo API, with no API key.
+- **Prediction:** one click sends the request to `POST /predict` and shows the ETA and the delay flag.
+- **Model section:** shows the recorded evaluation metrics and the limits of the training data.
+- **History:** keeps this session's predictions, newest first.
+- **API status:** checks `GET /health` every 30 seconds and says when the API is offline.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  user([User]) --> ui["React dashboard<br/>(single page)"]
+  ui -->|"lat / lng"| meteo[("Open-Meteo API")]
+  meteo -->|"humidity, cloud, wind, rain"| label["Weather label<br/>(same rules as training)"]
+  label --> ui
+  ui --> features["Build features<br/>haversine distance,<br/>hour and weekday as sin/cos"]
+  features -->|POST /predict| api["NexusDrive FastAPI"]
+  api -->|"ETA + delay flag"| ui
+  ui -->|"every 30 s"| health["GET /health"]
+  ui --> osm[("OpenStreetMap embed")]
+```
+
+The useful detail for anyone building a UI on top of a model: the browser rebuilds exactly the features the model was trained on. Weather labels use the same thresholds as the training code, traffic choices map to the training vocabulary (`Low`, `Medium`, `High`, `Jam`), and time is sent as sine and cosine of the hour and weekday. If the UI and the training code disagree on a feature, the model silently gives worse answers.
+
+## Tech stack
+
+| Layer | Tools |
 |---|---|
-| What it does | Predicts delivery ETA and a yes/no delay flag for a route |
-| Models | Two LightGBM models in scikit-learn pipelines (ETA regressor, delay classifier), in the [NexusDrive backend](https://github.com/Muhammad-Hamza-Khan-03/NexusDrive) |
-| API | FastAPI `POST /predict`, with Redis caching |
-| Training data | LaDe last-mile delivery data (five Chinese cities) and the Amazon Delivery Dataset, with Open-Meteo weather |
-| Recorded results (8 Sep 2025) | ETA MAE 0.94, RMSE 1.31, R² 0.45; delay accuracy 79.7%, ROC AUC 0.91 (units, split and baseline not recorded) |
-| Status | Prototype. Lahore routes are illustrative; only short urban routes (about 25 km or less) are meaningful |
+| UI | React 19, TypeScript 5.9, Tailwind CSS 4, Lucide icons, Barlow fonts |
+| Build | Vite 7, ESLint |
+| Data | Open-Meteo forecast API (live weather), OpenStreetMap embed (map) |
+| Backend | NexusDrive FastAPI service (separate repository) |
 
-## What the dashboard shows
+## Run it locally
 
-One scrolling page:
+Start the API first (see the [API README](https://github.com/Muhammad-Hamza-Khan-03/NexusDrive#run-it-locally)), then:
 
-- **Prediction**: pick a start and destination, press Predict ETA, and see the model's ETA with an "On track" or "Delay likely" flag.
-- **Conditions and route**: traffic level, area type, live weather for the destination from the Open-Meteo API, and an OpenStreetMap route map.
-- **Model**: the recorded evaluation metrics and the limits of the training data.
-- **History**: predictions run in this browser session, newest first.
-- **How a prediction is made**: a dialog explaining the inputs, models, caching and scope.
-
-The dashboard checks `GET /health` and says when the prediction API is offline.
-
-## Screenshots
-
-These show an earlier version of the interface. Current screenshots and a demo video are in the [backend README](https://github.com/Muhammad-Hamza-Khan-03/NexusDrive#demo).
-
-![Earlier NexusDrive prediction dashboard](./images/Screenshot%202025-11-12%20at%2011-47-01%20nexusdrive-frontend.png)
-
----
-
-## Tech Stack
-
-### Frontend Framework
-- **React 19.1.1**: Modern React with latest features
-- **TypeScript 5.9.3**: Type-safe development
-- **Vite 7.1.7**: Lightning-fast build tool and dev server
-
-### Styling & UI
-- **Tailwind CSS 4.1.16**: Utility-first CSS framework
-- **Lucide React**: Modern icon library
-- **Custom Gradients**: Beautiful gradient-based design system
-
-### External APIs
-- **Open-Meteo API**: Real-time weather data
-- **OpenStreetMap**: Embedded route map
-- **Backend ML API**: Custom prediction endpoint
-
-### Development Tools
-- **ESLint**: Code linting and quality checks
-- **TypeScript ESLint**: TypeScript-specific linting rules
-- **Vite Plugins**: React and Tailwind CSS integration
-
----
-
-## 📦 Installation
-
-### Prerequisites
-- **Node.js** (v18 or higher recommended)
-- **npm** or **yarn** package manager
-- **Backend API** running on `http://127.0.0.1:8000` (for full functionality)
-
-### Setup Steps
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/your-username/NexusDrive-frontend.git
-   cd NexusDrive-frontend
-   ```
-
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Start the development server**
-   ```bash
-   npm run dev
-   ```
-
-4. **Open your browser**
-   Navigate to `http://localhost:3000` (or the port shown in terminal)
-
----
-
-## 🎯 Usage
-
-### Running Predictions
-
-1. **Select Locations**
-   - Click on "Start Location" or "Destination" buttons
-   - Choose from preset cities (Lahore, Islamabad, Karachi, etc.)
-   - Or select custom location with coordinates
-
-2. **Configure Parameters**
-   - Weather data is automatically fetched for the destination
-   - Select traffic condition (Light, Normal, Heavy, Congested)
-   - Choose AOI type (Residential, Commercial, Industrial)
-
-3. **Generate Prediction**
-   - Click "Generate Prediction" button
-   - View results including:
-     - Predicted ETA (in minutes)
-     - Delay risk assessment
-     - Model confidence score
-     - Impact factor analysis
-
-### API Configuration
-
-The application expects a backend API at `http://127.0.0.1:8000` with:
-- `GET /health`: Health check endpoint
-- `POST /predict`: ML prediction endpoint
-
-Update the API URL in `src/components/Dashboard.tsx` if your backend runs on a different address.
-
----
-
-## 📁 Project Structure
-
-```
-nexusdrive-frontend/
-├── public/                 # Static assets
-├── images/                 # Screenshots and images
-│   ├── Screenshot 2025-11-12 at 11-47-01 nexusdrive-frontend.png
-│   ├── Screenshot 2025-11-12 at 11-47-59 nexusdrive-frontend.png
-│   └── Screenshot 2025-11-12 at 11-48-12 nexusdrive-frontend.png
-├── src/
-│   ├── components/         # React components
-│   │   └── Dashboard.tsx   # Main dashboard component
-│   ├── assets/             # Images and static files
-│   ├── App.tsx             # Root component
-│   ├── main.tsx            # Application entry point
-│   └── index.css           # Global styles
-├── index.html              # HTML template
-├── package.json            # Dependencies and scripts
-├── tsconfig.json           # TypeScript configuration
-├── vite.config.ts          # Vite configuration
-├── tailwind.config.ts      # Tailwind CSS configuration
-└── README.md               # This file
+```bash
+git clone https://github.com/Muhammad-Hamza-Khan-03/NexusDrive-Web-frontend.git
+cd NexusDrive-Web-frontend
+npm install
+npm run dev          # http://localhost:3000
 ```
 
----
+The API address defaults to `http://127.0.0.1:8000`. To point elsewhere, create `.env.local` with `VITE_API_URL=https://your-api`.
 
-## 🚦 Available Scripts
+| Command | Does |
+|---|---|
+| `npm run dev` | Dev server with hot reload on port 3000 |
+| `npm run build` | Type-check and build to `dist/` |
+| `npm run preview` | Serve the production build |
+| `npm run lint` | Run ESLint |
 
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start development server with hot reload |
-| `npm run build` | Build production-ready bundle |
-| `npm run preview` | Preview production build locally |
-| `npm run lint` | Run ESLint to check code quality |
+## Request the dashboard sends
 
----
-
-## 🔌 API Integration
-
-### Backend Requirements
-
-The frontend communicates with a backend ML service that should provide:
-
-**Health Check Endpoint**
-```http
-GET /health
-```
-
-**Prediction Endpoint**
-```http
-POST /predict
-Content-Type: application/json
-
-{
-  "order_id": number,
-  "distance_km": number,
-  "relative_humidity_2m (%)": number,
-  "cloud_cover (%)": number,
-  "wind_speed_10m (km/h)": number,
-  "precipitation (mm)": number,
-  "accept_hour_sin": number,
-  "accept_hour_cos": number,
-  "accept_dow_sin": number,
-  "accept_dow_cos": number,
-  "Weather_Label": string,
-  "Traffic_Label": string,
-  "city": string,
-  "aoi_type": number
-}
-```
-
-**Response Format**
 ```json
 {
-  "order_id": number,
-  "city": string,
-  "Predicted_ETA": number,
-  "Predicted_Delay": number
+  "order_id": 48213, "distance_km": 8.4,
+  "relative_humidity_2m (%)": 62, "cloud_cover (%)": 40,
+  "wind_speed_10m (km/h)": 12, "precipitation (mm)": 0,
+  "accept_hour_sin": 0.5, "accept_hour_cos": -0.87,
+  "accept_dow_sin": 0.43, "accept_dow_cos": -0.9,
+  "Weather_Label": "Sunny", "Traffic_Label": "Medium",
+  "city": "Lahore", "aoi_type": 1
 }
 ```
 
----
+Response: `{"order_id": 48213, "city": "Lahore", "Predicted_ETA": 2.41, "Predicted_Delay": 0}`
 
-## 🎨 Key Features Explained
+## Limits
 
-### Weather Data Integration
-- Automatically fetches real-time weather data from Open-Meteo API
-- Determines weather labels (Clear, Cloudy, Rainy, Foggy, Stormy, etc.)
-- Updates when destination location changes
+- The model was trained on Chinese delivery data, so Lahore results are illustrative.
+- Only short urban routes (about 25 km or less) give meaningful ETAs.
+- The model returns no confidence score, so the dashboard shows none.
+- History lives in memory and is lost on reload.
 
-### Location Selection
-- Preset Lahore areas: Gulberg, Johar Town, Model Town, DHA Phase 5, Garden Town, Walled City
+## Project layout
 
-### ML Model Integration
-- Sends comprehensive feature set to backend ML model
-- Includes temporal features (hour, day of week) with sine/cosine encoding
-- Calculates distance using Haversine formula
-- Displays the predicted ETA and a delay flag (the model produces no confidence score)
+```
+src/components/Dashboard.tsx   the whole page: inputs, weather, request, results, history
+src/App.tsx, src/main.tsx      entry point
+src/index.css                  Tailwind theme and component styles
+index.html                     meta tags and no-JavaScript fallback text
+vite.config.ts                 Vite, React and Tailwind plugins, port 3000
+```
 
+## What this project shows
 
----
+- Connecting a React UI to a machine learning REST API and handling offline and error states.
+- Reproducing training-time feature engineering in the browser.
+- Using a public data API (Open-Meteo) without a key or backend proxy.
+- Presenting model output with its limits instead of overstating accuracy.
 
-## 🧪 Development
+## Author
 
-### Code Quality
-- **TypeScript**: Full type safety throughout the codebase
-- **ESLint**: Enforced code quality standards
-- **Component Architecture**: Modular, reusable components
-
-### Best Practices
-- Functional components with React hooks
-- Proper error handling and loading states
-- Responsive design principles
-- Accessibility considerations
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request. For major changes, please open an issue first to discuss what you would like to change.
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
----
-
-## 📄 License
-
-This project is open source and available under the [MIT License](LICENSE).
-
----
-
-## 👤 Author
-
-**Hamza Khan**
-
-- Email: [hamzakhan102003@gmail.com](mailto:hamzakhan102003@gmail.com)
-- GitHub: [@Muhammad-Hamza-Khan-03](https://github.com/Muhammad-Hamza-Khan-03)
-
----
-
-## Acknowledgments
-
-- **Open-Meteo** for providing free weather API
-- **OpenStreetMap** for map visualization
-- **Vite** team for the amazing build tool
-
----
-
-<div align="center">
-
-**Built using React, TypeScript, and Vite**
-
-⭐ Star this repo if you find it helpful!
-
-</div>
+Muhammad Hamza Khan, Full-Stack AI Engineer, Lahore, Pakistan · [Portfolio](https://muhammadhamzakhan.vercel.app/) · [LinkedIn](https://www.linkedin.com/in/muhammadhamzakhan/) · [GitHub](https://github.com/Muhammad-Hamza-Khan-03)
