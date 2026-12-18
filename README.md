@@ -1,76 +1,42 @@
-# NexusDrive Frontend
+# NexusDrive Frontend: delivery ETA and delay-risk dashboard
 
-<div align="center">
+**NexusDrive** is an open-source machine learning prototype by Muhammad Hamza Khan that predicts the delivery time (ETA) of a last-mile order and flags whether it is likely to be delayed. This repository is its web dashboard: a React, TypeScript and Vite single-page app that collects a route and conditions, calls the NexusDrive FastAPI service, and shows the predicted ETA and a delay-risk flag.
+
+[Case study](https://muhammadhamzakhan.vercel.app/projects/nexusdrive/) · [Backend and models](https://github.com/Muhammad-Hamza-Khan-03/NexusDrive) · [Airflow ETL pipeline](https://github.com/Muhammad-Hamza-Khan-03/NexusDrive-ETL-pipeline-Airflow)
 
 ![React](https://img.shields.io/badge/React-19.1.1-61DAFB?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9.3-3178C6?logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-7.1.7-646CFF?logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.1.16-38B2AC?logo=tailwind-css&logoColor=white)
 
-**A modern ML-powered ETA prediction dashboard for delivery logistics**
+## At a glance
 
-[Features](#-features) • [Installation](#-installation) • [Usage](#-usage) • [Tech Stack](#-tech-stack) • [Project Structure](#-project-structure)
+| | |
+|---|---|
+| What it does | Predicts delivery ETA and a yes/no delay flag for a route |
+| Models | Two LightGBM models in scikit-learn pipelines (ETA regressor, delay classifier), in the [NexusDrive backend](https://github.com/Muhammad-Hamza-Khan-03/NexusDrive) |
+| API | FastAPI `POST /predict`, with Redis caching |
+| Training data | LaDe last-mile delivery data (five Chinese cities) and the Amazon Delivery Dataset, with Open-Meteo weather |
+| Recorded results (8 Sep 2025) | ETA MAE 0.94, RMSE 1.31, R² 0.45; delay accuracy 79.7%, ROC AUC 0.91 (units, split and baseline not recorded) |
+| Status | Prototype. Lahore routes are illustrative; only short urban routes (about 25 km or less) are meaningful |
 
-</div>
+## What the dashboard shows
 
----
+One scrolling page:
+
+- **Prediction**: pick a start and destination, press Predict ETA, and see the model's ETA with an "On track" or "Delay likely" flag.
+- **Conditions and route**: traffic level, area type, live weather for the destination from the Open-Meteo API, and an OpenStreetMap route map.
+- **Model**: the recorded evaluation metrics and the limits of the training data.
+- **History**: predictions run in this browser session, newest first.
+- **How a prediction is made**: a dialog explaining the inputs, models, caching and scope.
+
+The dashboard checks `GET /health` and says when the prediction API is offline.
 
 ## Screenshots
 
-### ML Prediction Dashboard
-![ML Prediction Dashboard](./images/Screenshot%202025-11-12%20at%2011-47-01%20nexusdrive-frontend.png)
+These show an earlier version of the interface. Current screenshots and a demo video are in the [backend README](https://github.com/Muhammad-Hamza-Khan-03/NexusDrive#demo).
 
-*The main prediction interface featuring real-time weather data, location selection, and ML model inference capabilities.*
-
-#React and TypeScript dashboard for the NexusDrive delivery prediction API, built with Vite. It collects delivery inputs, displays ETA and delay-risk output, and presents route and analytics views separately from model training.
-
-The current backend documents `POST /predict`. The generated OpenAPI schema is the source of truth for request fields; older examples may differ.
-
-## Overview & Route Visualization
-![Overview Dashboard](./images/Screenshot%202025-11-12%20at%2011-47-59%20nexusdrive-frontend.png)
-
-*Interactive map view showing delivery routes, live updates, and real-time delivery status tracking.*
-
-### Analytics & Performance Metrics
-![Analytics Dashboard](./images/Screenshot%202025-11-12%20at%2011-48-12%20nexusdrive-frontend.png)
-
-*Comprehensive analytics dashboard with performance charts, delay analysis, and ML model insights.*
-
----
-
-## Overview
-
-NexusDrive is a cutting-edge **ML-powered ETA prediction dashboard** designed for delivery logistics operations. Built with React, TypeScript, and Vite, it provides real-time delivery time predictions using machine learning models, weather data integration, and comprehensive analytics.
-
-The application features a modern, dark-themed UI with three main views:
-- **ML Prediction**: Configure and run ML model predictions with real-time weather data
-- **Overview**: Visualize delivery routes on interactive maps with live updates
-- **Analytics**: Analyze performance metrics, delays, and delivery patterns
-
----
-
-## Features
-
-### Core Functionality
-- **ML-Powered Predictions**: Real-time ETA predictions using machine learning models
-- **Weather Integration**: Automatic weather data fetching from Open-Meteo API
-- **Location Management**: Select start and destination locations with preset cities or custom coordinates
-- **Real-Time Analytics**: Live performance metrics, delay analysis, and delivery volume tracking
-- **Interactive Maps**: Visualize delivery routes with OpenStreetMap integration
-- **Data Visualization**: Beautiful charts and graphs using Recharts library
-
-### User Experience
-- **Modern Dark UI**: Sleek, gradient-based dark theme with smooth animations
-- **Responsive Design**: Fully optimized for desktop and mobile devices
-- **⚡ Real-Time Updates**: Live metrics and status updates
-- **API Health Monitoring**: Automatic backend API health checks
-- **Prediction History**: Track recent predictions with detailed results
-
-### Technical Features
-- **Type Safety**: Full TypeScript implementation for reliability
-- **State Management**: Efficient React state management
-- **Error Handling**: Robust error handling with fallback mechanisms
-- **Performance Optimized**: Fast load times and smooth interactions
+![Earlier NexusDrive prediction dashboard](./images/Screenshot%202025-11-12%20at%2011-47-01%20nexusdrive-frontend.png)
 
 ---
 
@@ -86,16 +52,9 @@ The application features a modern, dark-themed UI with three main views:
 - **Lucide React**: Modern icon library
 - **Custom Gradients**: Beautiful gradient-based design system
 
-### Data Visualization
-- **Recharts 3.3.0**: Composable charting library
-  - Area charts for performance trends
-  - Bar charts for delay analysis
-  - Line charts for delivery volume
-  - Radar charts for impact factor analysis
-
 ### External APIs
 - **Open-Meteo API**: Real-time weather data
-- **OpenStreetMap**: Interactive map visualization
+- **OpenStreetMap**: Embedded route map
 - **Backend ML API**: Custom prediction endpoint
 
 ### Development Tools
@@ -156,12 +115,6 @@ The application features a modern, dark-themed UI with three main views:
      - Delay risk assessment
      - Model confidence score
      - Impact factor analysis
-
-### Viewing Analytics
-
-- **Overview Tab**: See interactive map with route visualization
-- **Analytics Tab**: Explore performance charts and metrics
-- **Live Updates**: Monitor real-time delivery status
 
 ### API Configuration
 
@@ -264,20 +217,14 @@ Content-Type: application/json
 - Updates when destination location changes
 
 ### Location Selection
-- Preset cities: Lahore, Islamabad, Karachi, Faisalabad, Sargodha
-- Custom coordinate input with validation
-- Interactive map picker for visual location selection
+- Preset Lahore areas: Gulberg, Johar Town, Model Town, DHA Phase 5, Garden Town, Walled City
 
 ### ML Model Integration
 - Sends comprehensive feature set to backend ML model
 - Includes temporal features (hour, day of week) with sine/cosine encoding
 - Calculates distance using Haversine formula
-- Displays prediction results with confidence metrics
+- Displays the predicted ETA and a delay flag (the model produces no confidence score)
 
-### Real-Time Metrics
-- Live KPI cards showing active deliveries, average ETA, on-time rate
-- Auto-updating metrics every 5 seconds
-- Visual indicators for API health status
 
 ---
 
@@ -327,7 +274,6 @@ This project is open source and available under the [MIT License](LICENSE).
 
 - **Open-Meteo** for providing free weather API
 - **OpenStreetMap** for map visualization
-- **Recharts** team for excellent charting library
 - **Vite** team for the amazing build tool
 
 ---

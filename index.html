@@ -7,9 +7,18 @@
     <meta name="theme-color" content="#0b0f14" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>NexusDrive | Delivery ETA and delay-risk prediction</title>
+    <meta name="description" content="NexusDrive is an open-source ML prototype that predicts last-mile delivery ETA and delay risk with LightGBM models served by FastAPI. This dashboard runs predictions for a chosen route." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="NexusDrive | Delivery ETA and delay-risk prediction" />
+    <meta property="og:description" content="Open-source ML prototype that predicts last-mile delivery ETA and delay risk with LightGBM and FastAPI." />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <noscript>
+        <h1>NexusDrive: delivery ETA and delay-risk prediction</h1>
+        <p>NexusDrive is an open-source machine learning prototype by Muhammad Hamza Khan. It predicts the delivery time of a last-mile order and flags delay risk using two LightGBM models served by a FastAPI API. This dashboard needs JavaScript. Read the <a href="https://muhammadhamzakhan.vercel.app/projects/nexusdrive/">NexusDrive case study</a> or the <a href="https://github.com/Muhammad-Hamza-Khan-03/NexusDrive">source code</a>.</p>
+      </noscript>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
